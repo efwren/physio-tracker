@@ -20,26 +20,16 @@ input[type=number]{width:5rem}button{background:var(--go);color:#fff;border:0}
 <body>
 <h1>Gym Tracker</h1>
 <div id="list"></div>
-<section>
-<h2>Add an exercise</h2>
-<form id="add">
-<input name="name" placeholder="Exercise name" required>
-<select name="type"><option value="reps">Sets and reps</option><option value="time">Timed (seconds)</option></select><br>
-<label>Sets <input name="sets" type="number" min="1" value="3"></label>
-<label>Target <input name="target" type="number" min="1" value="8"></label>
-<label>Days a week <input name="freq" type="number" min="1" max="7" value="3"></label>
-<button>Add exercise</button>
-</form>
-</section>
 <button id="export">Export results</button>
 <button id="remind">Add daily reminder to calendar</button>
 <script>
-let data=[];
-try{data=JSON.parse(localStorage.getItem('gym'))||[]}catch(e){}
+let logs={},plan=[];
+try{logs=JSON.parse(localStorage.getItem('gym-log'))||{}}catch(e){}
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
 const day=()=>new Date().toLocaleDateString('en-CA');
-function save(){localStorage.setItem('gym',JSON.stringify(data));draw()}
+const state=x=>logs[x.id]||(logs[x.id]={level:0,log:[]});
+function save(){localStorage.setItem('gym-log',JSON.stringify(logs));draw()}
 function download(name,text,type){
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([text],{type}));
@@ -47,34 +37,31 @@ function download(name,text,type){
 }
 function draw(){
   const week=Date.now()-7*864e5;
-  $('list').innerHTML=data.map((x,i)=>{
-    const unit=x.type=='time'?'s':' reps';
-    const done=new Set(x.log.filter(l=>Date.parse(l.date)>week).map(l=>l.date)).size;
-    return `<section><h2>${esc(x.name)} · Level ${x.level}</h2>
-    <p>${x.sets} × ${x.target}${unit}. ${done} of ${x.freq} days in the last week.</p>
-    <input type="number" min="0" id="s${i}" aria-label="Lowest set score" placeholder="${x.target}">
-    <button onclick="logIt(${i})">Log lowest set</button>
-    <p>${x.log.slice(-7).map(l=>l.date.slice(5)+': '+l.score).join(', ')}</p></section>`
-  }).join('')||'<p>Add your first exercise below.</p>';
+  const doneToday=x=>state(x).log.some(e=>e.date==day());
+  $('list').innerHTML=`<p><b>${plan.filter(doneToday).length} of ${plan.length} done today</b></p>`+plan.map((x,i)=>{
+    const s=state(x),n=Math.min(s.level,x.levels.length-1),l=x.levels[n];
+    const done=new Set(s.log.filter(e=>Date.parse(e.date)>week).map(e=>e.date)).size;
+    return `<section><h2>${doneToday(x)?'✅ ':''}${esc(l.name)}</h2>
+    <p>Level ${n+1} of ${x.levels.length}: ${l.sets>1?l.sets+' sets of ':''}${l.target} ${l.unit}. ${done} of ${x.daysPerWeek} days in the last week.</p>
+    <input type="number" min="0" id="s${i}" aria-label="Score (lowest set)" placeholder="${l.target}">
+    <button onclick="logIt(${i})">Log score</button>
+    ${x.levels.length>1?`<button onclick="swap(${i})">Change level</button>`:''}
+    <p>${s.log.slice(-7).map(e=>e.date.slice(5)+': '+e.score+' (L'+(e.level+1)+')').join(', ')}</p></section>`
+  }).join('');
 }
 function logIt(i){
-  const x=data[i],score=Number($('s'+i).value);
+  const x=plan[i],s=state(x),n=Math.min(s.level,x.levels.length-1),score=Number($('s'+i).value);
   if(!score)return;
-  x.log.push({date:day(),level:x.level,sets:x.sets,target:x.target,score});
-  // Level up after the target is met on 3 separate days at this level
-  const hits=new Set(x.log.filter(l=>l.level==x.level&&l.score>=l.target).map(l=>l.date));
-  if(hits.size>=3){x.level++;x.target+=x.type=='time'?5:1}
+  s.log.push({date:day(),level:n,score});
+  // Move up after the target is met on 3 separate days
+  const hits=new Set(s.log.filter(e=>e.level==n&&e.score>=x.levels[n].target).map(e=>e.date));
+  if(hits.size>=3&&n<x.levels.length-1)s.level=n+1;
   save();
 }
-$('add').onsubmit=e=>{
-  e.preventDefault();
-  const f=Object.fromEntries(new FormData(e.target));
-  data.push({...f,sets:+f.sets,target:+f.target,freq:+f.freq,level:1,log:[]});
-  e.target.reset();save();
-};
-$('export').onclick=()=>download('gym-'+day()+'.json',JSON.stringify(data,null,2),'application/json');
+function swap(i){const s=state(plan[i]);s.level=(s.level+1)%plan[i].levels.length;save()}
+$('export').onclick=()=>download('gym-'+day()+'.json',JSON.stringify(logs,null,2),'application/json');
 $('remind').onclick=()=>download('reminder.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//gym//EN','BEGIN:VEVENT','UID:gym-daily','DTSTAMP:20260101T000000Z','DTSTART:'+day().replace(/-/g,'')+'T170000','DURATION:PT30M','RRULE:FREQ=DAILY','SUMMARY:Gym session','BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:Gym session','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n'),'text/calendar');
-draw();
+fetch('exercises.json').then(r=>r.json()).then(p=>{plan=p;draw()}).catch(()=>$('list').textContent='Could not load exercises.json. Check the file is uploaded and valid.');
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
 </script>
 </body>

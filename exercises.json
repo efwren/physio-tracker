@@ -1,0 +1,152 @@
+[
+  {
+    "id": "bridges",
+    "daysPerWeek": 7,
+    "levels": [
+      {
+        "name": "Glute bridges",
+        "sets": 1,
+        "target": 30,
+        "unit": "reps"
+      },
+      {
+        "name": "Walking one-legged bridge",
+        "sets": 1,
+        "target": 30,
+        "unit": "reps"
+      }
+    ]
+  },
+  {
+    "id": "hamstring",
+    "daysPerWeek": 7,
+    "levels": [
+      {
+        "name": "Hamstring stretch, each side",
+        "sets": 1,
+        "target": 20,
+        "unit": "reps"
+      }
+    ]
+  },
+  {
+    "id": "deadbug",
+    "daysPerWeek": 7,
+    "levels": [
+      {
+        "name": "Tabletop, one leg down to the floor at a time",
+        "sets": 1,
+        "target": 30,
+        "unit": "reps"
+      },
+      {
+        "name": "Deadbug: tabletop legs with opposite arm",
+        "sets": 1,
+        "target": 30,
+        "unit": "reps"
+      }
+    ]
+  },
+  {
+    "id": "sideplank",
+    "daysPerWeek": 7,
+    "levels": [
+      {
+        "name": "Side plank on knee with clamshell",
+        "sets": 1,
+        "target": 30,
+        "unit": "reps"
+      },
+      {
+        "name": "Side plank on knee, straight top leg raises",
+        "sets": 1,
+        "target": 30,
+        "unit": "reps"
+      }
+    ]
+  },
+  {
+    "id": "pushups",
+    "daysPerWeek": 7,
+    "levels": [
+      {
+        "name": "Push-up test: as many as you can in 1 minute (watch shoulders)",
+        "sets": 1,
+        "target": 30,
+        "unit": "push-ups"
+      }
+    ]
+  },
+  {
+    "id": "heels",
+    "daysPerWeek": 7,
+    "levels": [
+      {
+        "name": "Heel lifts, double leg, in a row",
+        "sets": 1,
+        "target": 50,
+        "unit": "reps"
+      },
+      {
+        "name": "Heel lifts, single leg, in a row",
+        "sets": 1,
+        "target": 30,
+        "unit": "reps"
+      }
+    ]
+  },
+  {
+    "id": "curls",
+    "daysPerWeek": 7,
+    "levels": [
+      {
+        "name": "Bicep curls, 3 kg each side",
+        "sets": 3,
+        "target": 10,
+        "unit": "reps"
+      },
+      {
+        "name": "Bicep curls, 5 kg each side",
+        "sets": 3,
+        "target": 10,
+        "unit": "reps"
+      }
+    ]
+  },
+  {
+    "id": "rotation",
+    "daysPerWeek": 7,
+    "levels": [
+      {
+        "name": "Outward elbow rotation, 3 kg",
+        "sets": 3,
+        "target": 10,
+        "unit": "reps"
+      }
+    ]
+  },
+  {
+    "id": "raises",
+    "daysPerWeek": 7,
+    "levels": [
+      {
+        "name": "Front raises, 2 kg each side",
+        "sets": 1,
+        "target": 30,
+        "unit": "reps"
+      }
+    ]
+  },
+  {
+    "id": "balance",
+    "daysPerWeek": 7,
+    "levels": [
+      {
+        "name": "Single leg balance",
+        "sets": 1,
+        "target": 20,
+        "unit": "seconds"
+      }
+    ]
+  }
+]
