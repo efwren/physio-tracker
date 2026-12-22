@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#14532d">
+<title>Gym Tracker</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f3f7f4;--card:#fff;--ink:#12231a;--go:#14532d;--hi:#f2b705;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a14;--card:#1a2a20;--ink:#eaf3ed;--go:#2f855a}}
+body{margin:0 auto;max-width:34rem;padding:1rem;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
+section{background:var(--card);border-radius:10px;padding:.8rem;margin:.7rem 0}
+h1{margin:.3rem 0;border-bottom:6px solid var(--hi)}h2{font-size:1.1rem;margin:0 0 .4rem}
+input,select,button{font:inherit;padding:.55rem;margin:.2rem 0;border-radius:6px;border:1px solid #8a9a90}
+input[type=number]{width:5rem}button{background:var(--go);color:#fff;border:0}
+</style>
+</head>
+<body>
+<h1>Gym Tracker</h1>
+<div id="list"></div>
+<section>
+<h2>Add an exercise</h2>
+<form id="add">
+<input name="name" placeholder="Exercise name" required>
+<select name="type"><option value="reps">Sets and reps</option><option value="time">Timed (seconds)</option></select><br>
+<label>Sets <input name="sets" type="number" min="1" value="3"></label>
+<label>Target <input name="target" type="number" min="1" value="8"></label>
+<label>Days a week <input name="freq" type="number" min="1" max="7" value="3"></label>
+<button>Add exercise</button>
+</form>
+</section>
+<button id="export">Export results</button>
+<button id="remind">Add daily reminder to calendar</button>
+<script>
+let data=[];
+try{data=JSON.parse(localStorage.getItem('gym'))||[]}catch(e){}
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const day=()=>new Date().toLocaleDateString('en-CA');
+function save(){localStorage.setItem('gym',JSON.stringify(data));draw()}
+function download(name,text,type){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([text],{type}));
+  a.download=name;a.click();
+}
+function draw(){
+  const week=Date.now()-7*864e5;
+  $('list').innerHTML=data.map((x,i)=>{
+    const unit=x.type=='time'?'s':' reps';
+    const done=new Set(x.log.filter(l=>Date.parse(l.date)>week).map(l=>l.date)).size;
+    return `<section><h2>${esc(x.name)} · Level ${x.level}</h2>
+    <p>${x.sets} × ${x.target}${unit}. ${done} of ${x.freq} days in the last week.</p>
+    <input type="number" min="0" id="s${i}" aria-label="Lowest set score" placeholder="${x.target}">
+    <button onclick="logIt(${i})">Log lowest set</button>
+    <p>${x.log.slice(-7).map(l=>l.date.slice(5)+': '+l.score).join(', ')}</p></section>`
+  }).join('')||'<p>Add your first exercise below.</p>';
+}
+function logIt(i){
+  const x=data[i],score=Number($('s'+i).value);
+  if(!score)return;
+  x.log.push({date:day(),level:x.level,sets:x.sets,target:x.target,score});
+  // Level up after the target is met on 3 separate days at this level
+  const hits=new Set(x.log.filter(l=>l.level==x.level&&l.score>=l.target).map(l=>l.date));
+  if(hits.size>=3){x.level++;x.target+=x.type=='time'?5:1}
+  save();
+}
+$('add').onsubmit=e=>{
+  e.preventDefault();
+  const f=Object.fromEntries(new FormData(e.target));
+  data.push({...f,sets:+f.sets,target:+f.target,freq:+f.freq,level:1,log:[]});
+  e.target.reset();save();
+};
+$('export').onclick=()=>download('gym-'+day()+'.json',JSON.stringify(data,null,2),'application/json');
+$('remind').onclick=()=>download('reminder.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//gym//EN','BEGIN:VEVENT','UID:gym-daily','DTSTAMP:20260101T000000Z','DTSTART:'+day().replace(/-/g,'')+'T170000','DURATION:PT30M','RRULE:FREQ=DAILY','SUMMARY:Gym session','BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:Gym session','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n'),'text/calendar');
+draw();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
